@@ -1,0 +1,169 @@
+CREATE TABLE fest_coupons (
+    coupon_id INT PRIMARY KEY,
+    student_name VARCHAR(50),
+    stall_name VARCHAR(50),
+    amount_rs DECIMAL(10,2)
+);
+
+
+INSERT INTO fest_coupons
+(coupon_id, student_name, stall_name, amount_rs)
+VALUES
+(1, 'Aarav', 'Food Court', 50),
+(2, 'Priya', 'Game Zone', 100),
+(3, 'Rahul', 'Food Court', 80),
+(4, 'Sneha', 'Art Corner', 40),
+(5, 'Karan', 'Game Zone', 150),
+(6, 'Ananya', 'Music Cafe', 120),
+(7, 'Rohan', 'Food Court', 60),
+(8, 'Meera', 'Art Corner', 70),
+(9, 'Arjun', 'Music Cafe', 90),
+(10, 'Isha', 'Game Zone', 50),
+(11, 'Vikram', 'Food Court', 100),
+(12, 'Neha', 'Music Cafe', 150),
+(13, 'Aditya', 'Art Corner', 30),
+(14, 'Pooja', 'Game Zone', 200),
+(15, 'Sahil', 'Food Court', 40),
+(16, 'Diya', 'Music Cafe', 80),
+(17, 'Manav', 'Game Zone', 120),
+(18, 'Riya', 'Food Court', 150),
+(19, 'Kabir', 'Art Corner', 90),
+(20, 'Tanya', 'Music Cafe', 110),
+(21, 'Yash', 'Food Court', 200),
+(22, 'Aditi', 'Game Zone', 70),
+(23, 'Dev', 'Art Corner', 60),
+(24, 'Nisha', 'Music Cafe', 130),
+(25, 'Varun', 'Food Court', 90),
+(26, 'Simran', NULL, 50),
+(27, 'Harsh', NULL, 100),
+(28, 'Kriti', 'Game Zone', 80),
+(29, 'Om', 'Food Court', 120),
+(30, 'Ira', 'Art Corner', 110);
+
+select * from fest_coupons;
+
+select 
+	count(*) as number_of_coupons, 
+    sum(amount_rs) as total_amount,
+    ROUND(avg(amount_rs), 2) as avg_amount,
+    min(amount_rs) as min_amount,
+    max(amount_rs) as max_amount
+from fest_coupons
+where stall_name = 'Game Zone';
+
+select 
+	stall_name,
+	count(*) as number_of_coupons, 
+    sum(amount_rs) as total_amount,
+    ROUND(avg(amount_rs), 2) as avg_amount,
+    min(amount_rs) as min_amount,
+    max(amount_rs) as max_amount
+from fest_coupons
+group by stall_name;
+
+-- get the data only for the stalls for which the avg amount > 100 rs 
+
+select 
+	stall_name,
+	count(*) as number_of_coupons, 
+    sum(amount_rs) as total_amount,
+    ROUND(avg(amount_rs), 2) as avg_amount,
+    min(amount_rs) as min_amount,
+    max(amount_rs) as max_amount
+from fest_coupons
+group by stall_name
+having avg_amount > 100;
+
+-- where clause is used to filter rows, while having clause is used for groups.
+-- Error Code: 1064. You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'where avg_amount > 100' at line 10
+
+select count(distinct stall_name)
+from fest_coupons;
+    
+-- GROUP BY stall_name splits rows into stall buckets/groups. 
+-- Each aggregate function (count, sum, min, max, avg) in SELECT runs inside its bucket, so you get one output row per stall.
+
+select 
+	stall_name,
+	count(*) as number_of_coupons, 
+    sum(amount_rs) as total_amount,
+    ROUND(avg(amount_rs), 2) as avg_amount,
+    min(amount_rs) as min_amount,
+    max(amount_rs) as max_amount
+from fest_coupons
+group by stall_name
+order by stall_name;
+
+-- where : filter rows.
+-- having : filter groups
+-- WHERE clause can't be used after creating the groups.
+
+
+-- Error Code: 1140. In aggregated query without GROUP BY, expression #1 of SELECT list contains nonaggregated column 'aiml_dec26_db.fest_coupons.stall_name'; this is incompatible with sql_mode=only_full_group_by
+
+-- where -> group by -> having
+select 
+	stall_name,
+	count(*) as number_of_coupons, 
+    sum(amount_rs) as total_amount,
+    ROUND(avg(amount_rs), 2) as avg_amount,
+    min(amount_rs) as min_amount,
+    max(amount_rs) as max_amount
+from fest_coupons
+where stall_name is not null
+group by stall_name;
+
+
+select * from fest_coupons;
+
+-- Error Code: 1055. Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'aiml_dec26_db.fest_coupons.student_name' which is not functionally dependent on columns in GROUP BY clause; this is incompatible with sql_mode=only_full_group_by
+
+-- Every non-aggregated column in select must appear in GROUP BY.
+
+-- After group by we can only select either the aggregated columns or the columns which are part of group by.
+
+select 
+	stall_name,
+	count(*) as number_of_coupons, 
+    sum(amount_rs) as total_amount,
+    ROUND(avg(amount_rs), 2) as avg_amount,
+    min(amount_rs) as min_amount,
+    max(amount_rs) as max_amount
+from fest_coupons
+group by stall_name;
+
+
+select 
+	stall_name,
+    student_name,
+	count(*) as number_of_coupons, 
+    sum(amount_rs) as total_amount,
+    ROUND(avg(amount_rs), 2) as avg_amount,
+    min(amount_rs) as min_amount,
+    max(amount_rs) as max_amount
+from fest_coupons
+group by stall_name, student_name
+order by stall_name desc;
+
+
+SELECT stall_name, SUM(amount_rs) AS stall_total_rs
+FROM fest_coupons
+WHERE stall_name IS NOT NULL
+GROUP BY stall_name
+ORDER BY stall_total_rs DESC, stall_name ASC
+limit 1;
+
+-- FROM — pick fest_coupons.
+-- WHERE — keep rows (for example coupon_day = 'Fri').
+-- GROUP BY — build stall buckets.
+-- HAVING — drop buckets under the rupee cutoff.
+-- SELECT — show stall name and SUM columns.
+-- ORDER BY — sort the scoreboard; stall_name breaks ties.
+
+
+-- SELECT stall_name, SUM(amount_rs) AS fri_total_rs
+-- FROM fest_coupons
+-- WHERE coupon_day = 'Fri' AND stall_name IS NOT NULL
+-- GROUP BY stall_name
+-- HAVING SUM(amount_rs) >= 400
+-- ORDER BY fri_total_rs DESC, stall_name ASC;
