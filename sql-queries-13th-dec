@@ -1,0 +1,256 @@
+-- JOINS
+
+
+-- create products table.
+CREATE TABLE seller_a_products (
+    product_id INT PRIMARY KEY,
+    product_code VARCHAR(20),
+    title VARCHAR(100),
+    category VARCHAR(30),
+    price_rupees INT
+);
+
+-- create buyers / users table
+CREATE TABLE seller_a_buyers (
+    buyer_id INT PRIMARY KEY,
+    buyer_name VARCHAR(50),
+    city VARCHAR(50)
+);
+
+-- create orders table.
+CREATE TABLE seller_a_orders (
+    order_id INT PRIMARY KEY,
+    buyer_id INT NULL,
+    product_id INT NOT NULL,
+    quantity INT,
+    order_date DATE
+);
+
+INSERT INTO seller_a_products
+(product_id, product_code, title, category, price_rupees)
+VALUES
+(1, 'SHO-101', 'Running Shoes', 'shoes', 1199),
+(2, 'DUP-102', 'Green Dupatta', 'dupatta', 299),
+(3, 'JNS-103', 'Black Jeans', 'jeans', 1299),
+(4, 'JNS-104', 'Grey Jeans', 'jeans', 999),
+(5, 'KRT-105', 'Anarkali Kurta', 'kurta', 1799),
+(6, 'BAG-106', 'Laptop Bag', 'bag', 899),
+(7, 'SHO-107', 'White Sneakers', 'shoes', 1499);
+
+
+INSERT INTO seller_a_buyers
+(buyer_id, buyer_name, city)
+VALUES
+(1, 'Rahul', 'Delhi'),
+(2, 'Priya', 'Mumbai'),
+(3, 'Amit', 'Bangalore'),
+(4, 'Neha', 'Pune'),
+(5, 'Karan', 'Hyderabad');
+
+INSERT INTO seller_a_orders
+(order_id, buyer_id, product_id, quantity, order_date)
+VALUES
+(1001, 1, 1, 1, '2026-12-01'),
+(1002, 2, 2, 2, '2026-12-02'),
+(1003, 3, 3, 1, '2026-12-03'),
+(1004, 4, 4, 1, '2026-12-04'),
+(1005, 1, 5, 2, '2026-12-05'),
+(1006, NULL, 1, 1, '2026-12-06'),
+(1007, 2, 99, 1, '2026-12-07'),
+(1008, 3, 1, 2, '2026-12-08');
+
+
+select count(*) from seller_a_products;
+
+select count(*) from seller_a_orders;
+
+select * from seller_a_buyers;
+
+-- get orders and products information
+-- orders and products.
+
+-- Error Code: 1052. Column 'product_id' in field list is ambiguous
+select o.order_id, o.product_id, o.order_date, p.title, p.price_rupees
+from seller_a_orders as o
+INNER JOIN seller_a_products as p
+ON o.product_id = p.product_id;
+
+select o.order_id, o.product_id, o.order_date, p.title, p.price_rupees
+from seller_a_orders o
+INNER JOIN seller_a_products p
+ON o.product_id = p.product_id
+where o.order_id = 1005;
+
+SELECT 
+	COUNT(*) AS rows_returned, 
+	COUNT(p.product_id) AS with_product,
+	COUNT(o.order_id) AS with_order
+FROM seller_a_products AS p
+JOIN seller_a_orders AS o 
+ON p.product_id = o.product_id;
+
+INSERT INTO seller_a_orders
+(order_id, buyer_id, product_id, quantity, order_date)
+VALUES
+(1009, 2, 4, 2, '2026-12-10');
+
+INSERT INTO seller_a_orders
+(order_id, buyer_id, product_id, quantity, order_date)
+VALUES
+(1010, 3, 1, 1, '2026-12-20');
+
+select * from seller_a_products; -- 7 products
+select * from seller_a_orders; -- 10 orders
+
+-- inner join : Only matching rows from both the tables.
+select *
+from seller_a_products as p
+INNER JOIN seller_a_orders as o
+ON o.product_id = p.product_id;
+
+-- left join - matching rows + non-matching rows from the left table.
+select *
+from seller_a_products as p
+LEFT JOIN seller_a_orders as o
+ON o.product_id = p.product_id;
+
+-- right join - matching rows + non-matching rows from the right table.
+select *
+from seller_a_orders as o
+RIGHT JOIN seller_a_products as p
+ON o.product_id = p.product_id;
+
+
+INSERT INTO seller_a_orders
+(order_id, buyer_id, product_id, quantity, order_date)
+VALUES
+(1011, 2, 100, 1, '2026-12-01');
+
+select *
+from seller_a_products as p
+LEFT JOIN seller_a_orders as o
+ON o.product_id = p.product_id;
+
+select *
+from seller_a_products as p
+RIGHT JOIN seller_a_orders as o
+ON o.product_id = p.product_id;
+
+-- MySQL doesn't support full outer join by default. 
+-- to get the output of full outer join, we can combine left join and right join output.
+-- select *
+-- from seller_a_products as p
+-- FULL OUTER JOIN seller_a_orders as o
+-- ON o.product_id = p.product_id;
+
+SELECT *
+FROM seller_a_products AS p
+LEFT JOIN seller_a_orders AS o 
+ON p.product_id = o.product_id
+WHERE o.order_id IS NULL
+order by o.order_id;
+
+-- how many products are there without any order.
+SELECT COUNT(*) AS rows_found
+FROM seller_a_products AS p
+LEFT JOIN seller_a_orders AS o 
+ON p.product_id = o.product_id
+WHERE o.order_id IS NULL;
+
+
+SELECT 
+	p.product_id, 
+	COUNT(*) AS joined_rows, 
+    COUNT(o.order_id) AS real_orders
+FROM seller_a_products AS p
+LEFT JOIN seller_a_orders AS o 
+ON p.product_id = o.product_id
+GROUP BY p.product_id
+ORDER BY p.product_id;
+
+
+SELECT o.order_id, b.buyer_name, b.city, p.title
+FROM seller_a_orders AS o
+INNER JOIN seller_a_products AS p 
+ON o.product_id = p.product_id
+INNER JOIN seller_a_buyers AS b 
+ON o.buyer_id = b.buyer_id;
+
+
+SELECT COUNT(*) AS rows_returned
+FROM seller_a_orders AS o
+INNER JOIN seller_a_products AS p 
+ON o.product_id = p.product_id
+INNER JOIN seller_a_buyers AS b 
+ON o.buyer_id = b.buyer_id;
+
+
+SELECT *
+FROM seller_a_orders AS o
+INNER JOIN seller_a_products AS p 
+ON o.product_id = p.product_id
+LEFT JOIN seller_a_buyers AS b 
+ON o.buyer_id = b.buyer_id;
+
+
+SELECT 
+	b.city, 
+	SUM(o.quantity * p.price_rupees) AS revenue_rs
+FROM seller_a_orders AS o
+INNER JOIN seller_a_products AS p 
+ON o.product_id = p.product_id
+INNER JOIN seller_a_buyers AS b 
+ON o.buyer_id = b.buyer_id
+GROUP BY b.city
+ORDER BY revenue_rs DESC, b.city ASC;
+
+SELECT 
+	p.category, 
+    COUNT(DISTINCT p.product_id) AS products,
+	COUNT(o.order_id) AS orders
+FROM seller_a_products AS p
+LEFT JOIN seller_a_orders AS o 
+ON p.product_id = o.product_id
+GROUP BY p.category
+ORDER BY p.category;
+
+INSERT INTO seller_a_products
+(product_id, product_code, title, category, price_rupees)
+VALUES
+(8, 'SHO-111', 'Laptop', 'Electronic', 100000);
+
+
+-- SELECT 
+-- 	p.product_id AS catalog_id, 
+-- 	p.title, 
+--     o.order_id, 
+--     o.product_id AS order_product_id
+-- FROM seller_a_products AS p
+-- FULL OUTER JOIN seller_a_orders AS o 
+-- ON p.product_id = o.product_id
+-- WHERE p.product_id IS NULL OR o.order_id IS NULL
+-- ORDER BY p.product_id, o.order_id;
+
+SELECT 
+	b.city, 
+    SUM(o.quantity * p.price_rupees) AS kurta_revenue_rs
+FROM seller_a_orders AS o
+INNER JOIN seller_a_products AS p 
+ON o.product_id = p.product_id
+INNER JOIN seller_a_buyers AS b 
+ON o.buyer_id = b.buyer_id
+WHERE p.category = 'kurta'
+GROUP BY b.city
+ORDER BY kurta_revenue_rs DESC, b.city ASC;
+
+
+SELECT 
+	b.city, 
+    SUM(o.quantity * p.price_rupees) AS revenue_rs
+FROM seller_a_orders AS o
+INNER JOIN seller_a_products AS p 
+ON o.product_id = p.product_id
+LEFT JOIN seller_a_buyers AS b 
+ON o.buyer_id = b.buyer_id
+GROUP BY b.city
+ORDER BY revenue_rs DESC, b.city ASC;
