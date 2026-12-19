@@ -1,0 +1,208 @@
+-- joins : inner join, left join, right join, full outer join, self join, cross join
+
+
+-- Q: Get all the products where price > avg price of all the products.
+
+select avg(price_rupees)
+from seller_a_products;
+
+select *
+from seller_a_products;
+
+select *
+from seller_a_products
+where price_rupees > (select avg(price_rupees) from seller_a_products);
+
+SELECT product_id, title, price_rupees
+FROM seller_a_products
+WHERE category = 'kurta'
+  AND price_rupees < (SELECT AVG(price_rupees) FROM seller_a_products)
+ORDER BY price_rupees DESC, product_id;
+
+SELECT category, ROUND(AVG(price_rupees), 1) AS avg_price
+FROM seller_a_products
+group by category;
+
+select * from seller_a_buyers;
+
+SELECT b.buyer_id, b.buyer_name
+FROM seller_a_buyers AS b
+WHERE b.city = 'Delhi' AND b.buyer_id IN (
+  SELECT o.buyer_id 
+  FROM seller_a_orders AS o
+  INNER JOIN seller_a_products AS p 
+  ON o.product_id = p.product_id
+  WHERE p.category = 'kurta')
+ORDER BY b.buyer_id desc;
+
+
+-- Error Code: 1111. Invalid use of group function
+-- An aggregate function cannot sit inside another aggregate in one SELECT
+SELECT AVG(COUNT(*)) AS avg_orders
+FROM seller_a_orders
+GROUP BY buyer_id;
+
+select * 
+from seller_a_orders;
+
+SELECT buyer_id, COUNT(*) AS total_orders, avg(quantity) as avg_quantity
+FROM seller_a_orders
+GROUP BY buyer_id;
+
+-- aggregate functions : avg, min, max, sum, count
+
+
+SELECT 
+	COUNT(*) AS buyers_with_orders, 
+    ROUND(AVG(t.orders), 1) AS avg_orders
+FROM (SELECT buyer_id, COUNT(*) AS orders
+      FROM seller_a_orders
+      WHERE buyer_id IS NOT NULL
+      GROUP BY buyer_id) AS t;
+
+
+SELECT b.buyer_name, t.orders
+FROM (SELECT 
+		buyer_id, 
+        COUNT(*) AS orders
+      FROM seller_a_orders 
+      GROUP BY buyer_id) AS t
+INNER JOIN seller_a_buyers AS b 
+ON b.buyer_id = t.buyer_id
+WHERE t.orders >= 2
+ORDER BY t.orders DESC, b.buyer_id;
+
+
+-- if amount >= 3000 => large, 
+-- else if amount < 3000 and >= 1000 then medium,
+-- if amount < 1000 then small.
+SELECT o.order_id, o.quantity * p.price_rupees AS order_value_rs,
+	CASE WHEN o.quantity * p.price_rupees >= 3000 THEN 'large'
+       WHEN o.quantity * p.price_rupees >= 1000 THEN 'medium'
+       ELSE 'small' END AS size_bucket
+FROM seller_a_orders AS o
+INNER JOIN seller_a_products AS p 
+ON o.product_id = p.product_id
+ORDER BY o.order_id;
+
+-- large - total_amount >= 3000
+-- medium - total_amount < 3000 and total_amount >= 1000
+-- small - total_amount < 1000
+
+-- case when cond-1
+-- when cond-2
+-- when cond-3
+-- when cond-4
+-- else ....
+
+
+SELECT size_bucket, COUNT(*) AS orders
+FROM (SELECT 
+		CASE WHEN o.quantity * p.price_rupees >= 3000 THEN 'large'
+             WHEN o.quantity * p.price_rupees >= 1000 THEN 'medium'
+             ELSE 'small' END AS size_bucket
+      FROM seller_a_orders AS o
+      INNER JOIN seller_a_products AS p 
+      ON o.product_id = p.product_id) AS t
+GROUP BY size_bucket
+ORDER BY orders DESC;
+
+
+
+SELECT 
+	o.order_id, 
+    o.quantity * p.price_rupees AS order_value_rs,
+	CASE WHEN o.quantity * p.price_rupees >= 3000 THEN 'large'
+       WHEN o.quantity * p.price_rupees >= 1000 THEN 'medium'
+       ELSE 'small' END AS size_bucket
+FROM seller_a_orders AS o
+INNER JOIN seller_a_products AS p 
+ON o.product_id = p.product_id;
+
+
+
+-- CASE without else condition.
+SELECT 
+	o.order_id, 
+    o.quantity * p.price_rupees AS order_value_rs,
+	CASE WHEN o.quantity * p.price_rupees >= 3000 THEN 'large' END AS size_bucket
+FROM seller_a_orders AS o
+INNER JOIN seller_a_products AS p 
+ON o.product_id = p.product_id
+ORDER BY o.order_id;
+
+SELECT 
+	COUNT(*) AS all_orders,
+	SUM(CASE WHEN discount_rs > 100 THEN 1 ELSE 0 END) AS over_100,
+	SUM(CASE WHEN discount_rs <= 100 THEN 1 ELSE 0 END) AS up_to_100,
+	SUM(CASE WHEN discount_rs IS NULL THEN 1 ELSE 0 END) AS no_coupon
+FROM seller_a_orders;
+
+-- number of orders, orders with discount > 100, orders with discount <= 100, orders with NO discount.
+
+
+select *
+from seller_a_orders;
+
+update seller_a_orders
+set quantity = 50
+where order_id = 1010;
+
+SELECT 
+	COUNT(*) AS all_orders,
+	SUM(CASE WHEN quantity > 10 THEN 1 ELSE 0 END) AS over_10,
+	SUM(CASE WHEN quantity <= 10 THEN 1 ELSE 0 END) AS up_to_10
+FROM seller_a_orders;
+
+SELECT COUNT(*) AS orders_not_over_100
+FROM seller_a_orders
+WHERE NOT (discount_rs > 100);
+
+select * from seller_a_orders;
+
+-- get the buyer ids which are not present in orders table.
+-- get the buyer ids who have never ordered.
+SELECT COUNT(*) AS buyers_never_ordered
+FROM seller_a_buyers
+WHERE buyer_id NOT IN (SELECT buyer_id FROM seller_a_orders);
+
+SELECT buyer_id, buyer_name
+FROM seller_a_buyers
+WHERE buyer_id NOT IN (SELECT buyer_id FROM seller_a_orders
+                       WHERE buyer_id IS NOT NULL);
+                       
+                       
+
+
+-- COALESCE
+-- COALESCE(a, b) returns a unless it is NULL, and then returns b
+SELECT 
+	o.order_id, 
+    o.quantity * p.price_rupees AS gross_rs, 
+    o.discount_rs,
+	o.quantity * p.price_rupees - COALESCE(o.discount_rs, 0) AS net_rs
+FROM seller_a_orders AS o
+INNER JOIN seller_a_products AS p ON o.product_id = p.product_id
+ORDER BY o.order_id;
+
+-- NULLIF(a, b) returns NULL when a equals b, 
+-- and returns a otherwise. 
+-- AVG(column) and COUNT(column) skip NULL.
+
+SELECT 
+	ROUND(AVG(delivery_days), 1) AS avg_with_zeros,
+	ROUND(AVG(NULLIF(delivery_days, 0)), 1) AS avg_recorded,
+	COUNT(delivery_days) AS counted_before, 
+    COUNT(NULLIF(delivery_days, 0)) AS counted_after
+FROM seller_a_orders;
+
+SELECT 
+	b.city, 
+    COUNT(*) AS orders,
+	SUM(o.quantity * p.price_rupees - COALESCE(o.discount_rs, 0)) AS net_rs
+FROM seller_a_orders AS o
+INNER JOIN seller_a_products AS p ON o.product_id = p.product_id
+INNER JOIN seller_a_buyers AS b ON o.buyer_id = b.buyer_id
+WHERE p.category = 'kurta' AND o.order_date BETWEEN '2026-03-01' AND '2026-03-31'
+GROUP BY b.city
+ORDER BY net_rs DESC, b.city;
