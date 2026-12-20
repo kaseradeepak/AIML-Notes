@@ -1,0 +1,301 @@
+-- WINDOW Functions
+
+CREATE TABLE shop_a_product_sales (
+    product_id INT PRIMARY KEY,
+    title VARCHAR(150),
+    category_name VARCHAR(100),
+    units_sold INT,
+    revenue_rs DECIMAL(12,2)
+);
+
+
+INSERT INTO shop_a_product_sales
+(product_id, title, category_name, units_sold, revenue_rs)
+VALUES
+(1, 'iPhone 17 Pro', 'Electronics', 150, 18000000),
+(2, 'Samsung Galaxy S25', 'Electronics', 200, 16000000),
+(3, 'MacBook Air M4', 'Electronics', 85, 8500000),
+(4, 'Dell XPS 15', 'Electronics', 60, 7200000),
+(5, 'Sony WH-1000XM5', 'Accessories', 120, 3600000),
+(6, 'Apple Watch Series 10', 'Accessories', 175, 8750000),
+(7, 'Nike Air Max', 'Footwear', 250, 5000000),
+(8, 'Adidas Ultraboost', 'Footwear', 180, 4500000),
+(9, 'Puma Running Shoes', 'Footwear', 140, 2800000),
+(10, 'Levi Strauss Jeans', 'Clothing', 300, 4500000),
+
+(11, 'Samsung 4K TV', 'Electronics', 75, 9000000),
+(12, 'LG Washing Machine', 'Home Appliances', 90, 5400000),
+(13, 'Dyson Vacuum Cleaner', 'Home Appliances', 45, 6750000),
+(14, 'Philips Air Fryer', 'Home Appliances', 160, 3200000),
+(15, 'HP Pavilion Laptop', 'Electronics', 110, 7700000),
+(16, 'Lenovo ThinkPad', 'Electronics', 95, 9500000),
+(17, 'Logitech Wireless Mouse', 'Accessories', 400, 2000000),
+(18, 'Mechanical Keyboard', 'Accessories', 220, 3300000),
+(19, 'JBL Bluetooth Speaker', 'Accessories', 180, 2700000),
+(20, 'Canon DSLR Camera', 'Electronics', 55, 6600000),
+
+(21, 'Ray-Ban Sunglasses', 'Accessories', 190, 3800000),
+(22, 'Woodland Leather Shoes', 'Footwear', 130, 3900000),
+(23, 'Polo T-Shirt', 'Clothing', 350, 1750000),
+(24, 'Peter England Shirt', 'Clothing', 280, 2240000),
+(25, 'Roadster Jacket', 'Clothing', 150, 3000000),
+(26, 'Wildcraft Backpack', 'Accessories', 210, 3150000),
+(27, 'American Tourister Suitcase', 'Accessories', 95, 4750000),
+(28, 'Prestige Pressure Cooker', 'Home Appliances', 250, 2500000),
+(29, 'Bajaj Mixer Grinder', 'Home Appliances', 170, 2550000),
+(30, 'Havells Ceiling Fan', 'Home Appliances', 200, 4000000),
+
+(31, 'OnePlus 13', 'Electronics', 180, 10800000),
+(32, 'Google Pixel 9 Pro', 'Electronics', 90, 8100000),
+(33, 'iPad Air M3', 'Electronics', 130, 8450000),
+(34, 'Samsung Galaxy Tab S10', 'Electronics', 100, 6500000),
+(35, 'Apple AirPods Pro', 'Accessories', 240, 6000000),
+(36, 'Boat Airdopes', 'Accessories', 500, 1500000),
+(37, 'Asics Gel Nimbus', 'Footwear', 110, 4400000),
+(38, 'Skechers Go Walk', 'Footwear', 190, 4750000),
+(39, 'H&M Casual Shirt', 'Clothing', 320, 1920000),
+(40, 'Zara Formal Trousers', 'Clothing', 210, 3150000),
+
+(41, 'Voltas Air Conditioner', 'Home Appliances', 65, 3900000),
+(42, 'Whirlpool Refrigerator', 'Home Appliances', 80, 5600000),
+(43, 'Eureka Forbes Water Purifier', 'Home Appliances', 120, 3600000),
+(44, 'Acer Gaming Monitor', 'Electronics', 100, 4500000),
+(45, 'Samsung SSD 1TB', 'Accessories', 260, 5200000),
+(46, 'TP-Link WiFi Router', 'Accessories', 180, 1800000),
+(47, 'Nike Dri-FIT T-Shirt', 'Clothing', 400, 2400000),
+(48, 'Adidas Track Pants', 'Clothing', 270, 3240000),
+(49, 'Reebok Training Shoes', 'Footwear', 160, 4000000),
+(50, 'Under Armour Sports Shoes', 'Footwear', 125, 3750000);
+
+select * from shop_a_product_sales;
+
+-- get the total revenue for each category
+
+select category_name, sum(revenue_rs) as total_revenue
+from shop_a_product_sales
+group by category_name
+order by category_name;
+
+-- group by reduces the number of rows in output.
+-- as it gives only one row per group.
+
+
+-- get the current sales table as it is + a new column which shows the total revenue for that category.
+
+-- Error Code: 1055. Expression #1 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'aiml_dec26_db.shop_a_product_sales.product_id' which is not functionally dependent on columns in GROUP BY clause; this is incompatible with sql_mode=only_full_group_by
+-- select *, sum(revenue_rs) as total_revenue
+-- from shop_a_product_sales
+-- group by category_name
+-- order by category_name;
+
+SELECT 
+	*,
+    SUM(revenue_rs)
+    OVER (PARTITION BY category_name) as total_revenue
+FROM shop_a_product_sales;
+
+-- GROUP BY squashes your rows into a single summary per group, 
+-- whereas PARTITION BY keeps every original row and 
+-- just adds a new column with the group's calculation next to it
+
+SELECT title, units_sold,
+  SUM(units_sold) OVER (PARTITION BY category_name)
+    AS category_units,
+  ROUND(100.0 * units_sold /
+    SUM(units_sold) OVER (PARTITION BY category_name), 1)
+    AS pct_of_category
+FROM shop_a_product_sales
+ORDER BY units_sold DESC, product_id;
+
+
+-- over without partition by
+SELECT category_name, title, units_sold,
+  SUM(units_sold) OVER () AS shown_units
+FROM shop_a_product_sales;
+
+-- Error Code: 3593. You cannot use the window function 'avg' in this context.'
+-- WHERE runs before the window is computed, 
+-- so it cannot use a window result. 
+-- To filter on a window column, compute it first in a bracketed query, then filter in the outer query.
+
+-- This can be done using CTE (Common Table Expression) - will see in the next class.
+SELECT title, units_sold
+FROM shop_a_product_sales
+WHERE units_sold >
+  AVG(units_sold) OVER (PARTITION BY category_name);
+
+
+
+-- ROW_NUMBER
+-- RANK
+-- DENSE_RANK
+SELECT category_name, title, revenue_rs,
+  ROW_NUMBER() 
+  OVER (PARTITION BY category_name ORDER BY revenue_rs DESC) AS row_no,
+  RANK() 
+  OVER (PARTITION BY category_name ORDER BY revenue_rs DESC) AS rank_no,
+  DENSE_RANK() 
+  OVER (PARTITION BY category_name ORDER BY revenue_rs DESC) AS dense_no
+FROM shop_a_product_sales;
+
+CREATE TABLE employees (
+    employee_id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) UNIQUE NOT NULL,
+    department VARCHAR(50),
+    designation VARCHAR(100),
+    salary DECIMAL(10,2),
+    joining_date DATE,
+    city VARCHAR(50),
+    manager_id INT
+);
+
+INSERT INTO employees
+(name, email, department, designation, salary, joining_date, city, manager_id)
+VALUES
+
+('Aarav Sharma', 'aarav@company.com', 'Engineering', 'Software Engineer', 85000, '2021-01-15', 'Bangalore', 101),
+
+('Priya Verma', 'priya@company.com', 'HR', 'HR Manager', 95000, '2020-03-10', 'Mumbai', 102),
+
+('Rahul Gupta', 'rahul@company.com', 'Engineering', 'Senior Engineer', 120000, '2019-06-20', 'Delhi', 101),
+
+('Sneha Mehta', 'sneha@company.com', 'Finance', 'Accountant', 65000, '2022-02-11', 'Pune', 103),
+
+('Arjun Singh', 'arjun@company.com', 'Sales', 'Sales Executive', 55000, '2023-04-05', 'Chennai', 104),
+
+('Neha Kapoor', 'neha@company.com', 'Marketing', 'Marketing Manager', 110000, '2018-08-17', 'Bangalore', 105),
+
+('Rohan Malhotra', 'rohan@company.com', 'Engineering', 'Team Lead', 150000, '2017-09-12', 'Hyderabad', 101),
+
+('Ananya Reddy', 'ananya@company.com', 'HR', 'HR Executive', 50000, '2023-01-25', 'Mumbai', 102),
+
+('Karan Patel', 'karan@company.com', 'Finance', 'Finance Manager', 130000, '2018-11-19', 'Delhi', 103),
+
+('Ishita Nair', 'ishita@company.com', 'Sales', 'Sales Manager', 125000, '2019-12-01', 'Pune', 104),
+
+('Vikram Shah', 'vikram@company.com', 'Engineering', 'Software Engineer', 90000, '2021-05-14', 'Chennai', 101),
+
+('Meera Iyer', 'meera@company.com', 'Marketing', 'Content Writer', 60000, '2022-07-21', 'Mumbai', 105),
+
+('Aditya Rao', 'aditya@company.com', 'Operations', 'Operations Manager', 115000, '2019-02-18', 'Bangalore', 106),
+
+('Pooja Das', 'pooja@company.com', 'Finance', 'Accountant', 70000, '2021-10-09', 'Delhi', 103),
+
+('Sahil Khanna', 'sahil@company.com', 'Engineering', 'Senior Engineer', 120000, '2020-06-15', 'Pune', 101),
+
+('Kavya Menon', 'kavya@company.com', 'HR', 'HR Executive', 55000, '2023-08-12', 'Chennai', 102),
+
+('Nikhil Jain', 'nikhil@company.com', 'Sales', 'Sales Executive', 60000, '2022-04-19', 'Hyderabad', 104),
+
+('Riya Bose', 'riya@company.com', 'Marketing', 'Marketing Executive', 65000, '2021-09-23', 'Delhi', 105),
+
+('Varun Sethi', 'varun@company.com', 'Operations', 'Operations Executive', 75000, '2020-12-11', 'Mumbai', 106),
+
+('Diya Kulkarni', 'diya@company.com', 'Engineering', 'Software Engineer', 85000, '2022-03-08', 'Bangalore', 101);
+
+select * from employees;
+
+-- Employees Count department-wise
+SELECT department, COUNT(*) AS total_employees
+FROM employees
+GROUP BY department;
+
+SELECT department, AVG(salary) AS average_salary
+FROM employees
+GROUP BY department;
+
+-- ROW_NUMBER() : 
+
+SELECT
+    name,
+    department,
+    salary,
+    ROW_NUMBER() OVER (
+        PARTITION BY department
+        ORDER BY salary desc
+    ) AS row_num,
+    RANK() OVER (
+        PARTITION BY department
+        ORDER BY salary desc
+    ) AS dept_rank,
+    DENSE_RANK() OVER (
+        PARTITION BY department
+        ORDER BY salary desc
+    ) AS dept_dense_rank
+FROM employees;
+
+-- ROW_NUMBER: Different numbers; Next number, no gap
+-- RANK: Same number, Skips: 1, 2, 2, 4; GAP will be there.
+-- DENSE_RANK: Same number, No skip, no gap; 1, 2, 2, 3
+
+SELECT 
+	category_name, 
+    title, 
+    revenue_rs,
+	RANK() OVER (PARTITION BY category_name
+               ORDER BY revenue_rs DESC) AS rank_in_category,
+	RANK() OVER (ORDER BY revenue_rs DESC) AS rank_in_result
+FROM shop_a_product_sales
+ORDER BY category_name, rank_in_category;
+
+SELECT 
+	category_name, 
+    title, 
+    units_sold, 
+    rn
+FROM (
+	SELECT category_name, title, units_sold,
+			ROW_NUMBER() OVER (PARTITION BY category_name
+			ORDER BY units_sold DESC, product_id) AS rn
+			FROM shop_a_product_sales) AS ranked
+WHERE rn <= 2
+ORDER BY category_name, rn;
+
+
+SELECT 
+	category_name, 
+    title, 
+    units_sold, 
+    rn_rank
+FROM (
+	SELECT category_name, title, units_sold,
+			RANK() OVER (PARTITION BY category_name
+			ORDER BY units_sold DESC, product_id) AS rn_rank
+			FROM shop_a_product_sales) AS ranked
+WHERE rn_rank <= 2
+ORDER BY category_name, rn_rank;
+
+
+SELECT COUNT(rn <= 3) AS by_row_number,
+  COUNT(rk <= 3) AS by_rank,
+  COUNT(dr <= 3) AS by_dense_rank
+FROM (SELECT
+  ROW_NUMBER() OVER (
+		PARTITION BY category_name 
+        ORDER BY units_sold DESC, product_id) AS rn,
+  RANK() OVER (
+		PARTITION BY category_name 
+        ORDER BY units_sold DESC) AS rk,
+  DENSE_RANK() OVER (
+		PARTITION BY category_name 
+        ORDER BY units_sold DESC) AS dr
+  FROM shop_a_product_sales) AS ranked;
+  
+
+SELECT category_name, title, units_sold,
+  SUM(units_sold) OVER () AS category_units,
+  ROUND(100.0 * units_sold / SUM(units_sold) OVER (), 1)
+    AS pct_of_category
+FROM shop_a_product_sales;
+
+-- without partition by, all the rows will be considered as one partition.
+
+-- fix of the above query.
+
+SELECT category_name, title, units_sold,
+  SUM(units_sold) OVER (PARTITION BY category_name)
+    AS category_units,
+  ROUND(100.0 * units_sold / SUM(units_sold)
+    OVER (PARTITION BY category_name), 1) AS pct_of_category
+FROM shop_a_product_sales;
