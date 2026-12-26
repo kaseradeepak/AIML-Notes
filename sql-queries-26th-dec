@@ -1,0 +1,115 @@
+SELECT DISTINCT o.buyer_id 
+FROM seller_a_orders AS o
+JOIN seller_a_products AS p 
+ON o.product_id = p.product_id
+WHERE p.category = 'kurta' AND o.buyer_id IS NOT NULL;
+
+-- A Common Table Expression (CTE) in MySQL is a temporary, 
+-- named result set defined using the WITH clause 
+-- that exists only for the duration of a single SQL statement.
+
+WITH my_cte AS (
+  SELECT DISTINCT o.buyer_id FROM seller_a_orders AS o
+  JOIN seller_a_products AS p ON o.product_id = p.product_id
+  WHERE p.category = 'kurta' AND o.buyer_id IS NOT NULL
+)
+SELECT b.city, COUNT(*) AS buyers 
+FROM seller_a_buyers AS b
+JOIN my_cte AS k ON b.buyer_id = k.buyer_id
+GROUP BY b.city ORDER BY buyers DESC, b.city;
+
+WITH big AS (
+  SELECT o.order_id, o.quantity * p.price_rupees AS order_value_rs
+  FROM seller_a_orders AS o
+  INNER JOIN seller_a_products AS p 
+  ON o.product_id = p.product_id
+)
+SELECT COUNT(*) AS big_orders
+FROM big
+WHERE order_value_rs >= 1500;
+
+
+WITH march_orders AS (
+  SELECT o.quantity, p.category, p.price_rupees 
+  FROM seller_a_orders AS o
+  JOIN seller_a_products AS p 
+  ON o.product_id = p.product_id
+  WHERE o.order_date BETWEEN '2026-03-01' AND '2026-03-31'
+)
+SELECT category, COUNT(*) AS orders, SUM(quantity * price_rupees) AS gross_rs
+FROM march_orders 
+WHERE category IN ('kurta', 'jeans')
+GROUP BY category ORDER BY gross_rs DESC;
+
+WITH march_orders AS (
+  SELECT o.quantity, p.category, p.price_rupees, o.order_date
+  FROM seller_a_orders AS o
+  JOIN seller_a_products AS p 
+  ON o.product_id = p.product_id
+  WHERE o.order_date BETWEEN '2026-03-01' AND '2026-03-31'
+),
+first_half_march_orders AS (
+	SELECT *
+    FROM march_orders
+    WHERE order_date BETWEEN '2026-03-01' AND '2026-03-15'
+)
+SELECT category, COUNT(*) AS orders, SUM(quantity * price_rupees) AS gross_rs
+FROM march_orders 
+WHERE category IN ('kurta', 'jeans')
+GROUP BY category ORDER BY gross_rs DESC;
+
+-- Views are **virtual tables** defined by a saved SELECT query. 
+-- They do not store data physically; 
+-- instead, they dynamically pull real-time data from 
+-- one or more underlying tables whenever queried.
+
+create view v_order_value as
+SELECT o.order_id, o.order_date, b.city,
+  o.quantity * p.price_rupees AS order_value_rs
+FROM seller_a_orders AS o
+INNER JOIN seller_a_products AS p 
+ON o.product_id = p.product_id
+LEFT JOIN seller_a_buyers AS b ON o.buyer_id = b.buyer_id;
+
+select * from v_order_value;
+
+
+select * 
+from employees;
+
+-- INDEXING
+EXPLAIN select * 
+from employees
+where email = 'sahil@company.com';
+
+create index idx_email_employees on employees(email);
+
+-- drop index idx_email_employees on employees;
+
+EXPLAIN select * 
+from employees
+where joining_date = '2021-05-14';
+
+-- indexing optimizes the read queries.
+-- indexing slows down the write queries.
+
+-- There will be default index on PRIMARY KEY of the table.
+
+explain select *
+from employees 
+where employee_id = 10;
+
+create index idx_joining_date_employees on employees(joining_date);
+
+-- get the number of employees who joined in 2022
+EXPLAIN select *
+from employees
+where YEAR(joining_date) = '2022';
+
+-- If we use a function on an indexed column then indexing won't be used.
+
+
+-- indexing will be used in the below query.
+EXPLAIN select *
+from employees
+where joining_date >= '2021-01-01' and joining_date <= '2021-12-31';
